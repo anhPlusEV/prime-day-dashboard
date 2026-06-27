@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intimate Rose — Prime Day Performance, YoY</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F0F3; --card:#FFFCFD; --ink:#2E1F28; --soft:#6F5C66; --faint:#A4939C;
+    --line:#ECDDE4; --line2:#F5EBEF;
+    --c26:#C0397A; --c25:#B295A4; --gold:#E0A6BE; --good:#2F8F5B; --bad:#C0392B;
+    --hdr-grad:linear-gradient(135deg,#2C1622 0%,#4A2236 58%,#5E2A44 100%);
+    --glow:rgba(224,166,190,.26); --hdr-ink:#F7E9EF; --hdr-sub:#E2C9D5; --hdr-soft:#D5B6C4; --hdr-win:#EAD2DD; --optbg:#2E1F28; --drag:#FCF1F6;
+    --radius:14px; --gap:18px; --shadow:0 1px 2px rgba(46,31,40,.06),0 6px 20px rgba(46,31,40,.05);
+  }
+  body.ac{
+    --bg:#F7F1E8; --card:#FFFDFA; --ink:#2A2118; --soft:#6E5E4C; --faint:#A8997F;
+    --line:#ECE0CF; --line2:#F5EDE0;
+    --c26:#B5742A; --c25:#C9A87C; --gold:#E6B765; --good:#3F7D4F; --bad:#B5462B;
+    --hdr-grad:linear-gradient(135deg,#241A12 0%,#43301C 58%,#5C3E1F 100%);
+    --glow:rgba(230,183,101,.24); --hdr-ink:#F7ECD9; --hdr-sub:#E4D2B4; --hdr-soft:#D8C09A; --hdr-win:#EAD9BE; --optbg:#2A2018; --drag:#FBF3E5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased;padding:22px}
+  .wrap{max-width:1280px;margin:0 auto}
+  header{background:var(--hdr-grad);color:var(--hdr-ink);border-radius:var(--radius);padding:24px 28px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;right:-40px;top:-40px;width:230px;height:230px;background:radial-gradient(circle,var(--glow),transparent 70%);pointer-events:none}
+  .brand{font-family:"Playfair Display",Georgia,serif;font-size:24px;font-weight:700;letter-spacing:.3px}
+  .brand .rose{color:var(--gold)}
+  .sub{color:var(--hdr-sub);font-size:13px;margin-top:5px;max-width:820px}
+  .hdr-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+  .controls{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:2px}
+  .ctl{display:flex;flex-direction:column;gap:5px}
+  .ctl label{font-size:10.5px;color:var(--hdr-soft);text-transform:uppercase;letter-spacing:.6px}
+  .htoggle{display:inline-flex;border:1px solid rgba(255,255,255,.2);border-radius:9px;overflow:hidden}
+  .htoggle button{border:none;background:rgba(255,255,255,.07);color:var(--hdr-sub);font-size:12.5px;font-weight:600;padding:8px 14px;cursor:pointer;transition:.12s}
+  .htoggle button.on{background:var(--gold);color:#241A12}
+  select{padding:8px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--hdr-ink);font-size:13px;font-weight:500;cursor:pointer}
+  select option{background:var(--optbg);color:var(--hdr-ink)}
+  .winlab{margin-top:12px;font-size:12px;color:var(--hdr-win);display:flex;gap:18px;flex-wrap:wrap}
+  .winlab b{color:var(--hdr-ink)}
+  .uploadcard{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:var(--card);border:1.5px dashed var(--c25);border-radius:var(--radius);padding:18px 22px;margin-top:var(--gap);box-shadow:var(--shadow);transition:.15s}
+  .uploadcard.drag{border-color:var(--c26);background:var(--drag)}
+  .up-title{font-size:15px;font-weight:700}
+  .up-desc{font-size:12.5px;color:var(--soft);margin-top:4px;max-width:620px}
+  .up-status{font-size:12.5px;margin-top:8px;color:var(--ink)}
+  .up-status .ok{color:var(--good);font-weight:600}.up-status .warn{color:var(--bad);font-weight:600}
+  .up-actions{display:flex;gap:10px;align-items:center}
+  .btn{display:inline-block;background:var(--c26);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{filter:brightness(1.05)} .btn.ghost{background:transparent;color:var(--soft);border:1px solid var(--line)}
+  .btn.sm{padding:7px 13px;font-size:12.5px}
+  .empty{margin-top:var(--gap);background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:46px 24px;text-align:center;color:var(--soft);box-shadow:var(--shadow)}
+  .empty .big{font-size:17px;color:var(--ink);font-weight:600;margin-bottom:8px}
+  .empty .steps{font-size:13px;max-width:560px;margin:14px auto 0;text-align:left;line-height:1.7}
+  /* tabs */
+  .tabs{display:flex;gap:6px;margin-top:var(--gap);border-bottom:1px solid var(--line)}
+  .tabs button{border:none;background:none;padding:11px 18px;font-size:13.5px;font-weight:600;color:var(--soft);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+  .tabs button.on{color:var(--c26);border-bottom-color:var(--c26)}
+  .insight{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c26);border-radius:12px;padding:14px 18px;margin-top:var(--gap);box-shadow:var(--shadow);font-size:13.5px;color:#4A3A43}
+  .insight b{color:var(--ink)} .insight .dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--c26);margin-top:5px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--gap);margin-top:var(--gap)}
+  .kpis.d8{grid-template-columns:repeat(4,1fr)}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .kpi .lab{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+  .kpi .val{font-size:24px;font-weight:750;margin-top:7px;letter-spacing:-.5px}
+  .kpi .chg{font-size:12px;margin-top:5px;font-weight:600;display:flex;align-items:center;gap:5px}
+  .kpi .ly{font-size:11px;color:var(--faint);margin-top:3px;font-weight:500}
+  .up{color:var(--good)} .down{color:var(--bad)}
+  .pill{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px}.pill.g{background:#E2F0E9;color:var(--good)}
+  .kpi-note{font-size:11.5px;color:var(--faint);margin-top:10px;padding:0 2px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin-top:var(--gap)}
+  .panel h3{font-size:14px;font-weight:700;margin-bottom:2px}
+  .panel .note{font-size:11.5px;color:var(--faint);margin-bottom:12px}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .toggle button{border:none;background:var(--card);color:var(--soft);font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer}
+  .toggle button.on{background:var(--c26);color:#fff}
+  .cv{position:relative;height:340px}
+  .legend{display:flex;gap:16px;align-items:center;font-size:12px;color:var(--soft);font-weight:600}
+  .legend .k{display:inline-flex;align-items:center;gap:6px}.legend .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .tablewrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin-top:var(--gap);overflow-x:auto}
+  .tablewrap h3{font-size:14px;font-weight:700;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+  thead th{text-align:right;padding:9px 11px;border-bottom:2px solid var(--line);color:var(--soft);font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;cursor:pointer;user-select:none}
+  thead th:first-child{text-align:left}
+  thead th:hover{color:var(--ink)} thead th.sorted{color:var(--c26)}
+  tbody td{padding:9px 11px;border-bottom:1px solid var(--line2);text-align:right}
+  tbody td:first-child{text-align:left}
+  tbody tr:hover{background:var(--drag)}
+  .pname{font-weight:600;color:var(--ink)} .pasin{color:var(--faint);font-size:10.5px;font-variant-numeric:tabular-nums}
+  tfoot td{padding:11px;border-top:2px solid var(--line);font-weight:750;text-align:right;font-size:12.5px}
+  tfoot td:first-child{text-align:left}
+  .tag{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:20px;margin-left:6px;vertical-align:middle}
+  .tag.new{background:#E2F0E9;color:var(--good)} .tag.drop{background:#F0E9ED;color:var(--faint)}
+  .pos{color:var(--good);font-weight:600} .neg{color:var(--bad);font-weight:600}
+  /* product detail */
+  .detail-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:var(--gap)}
+  .detail-head .dname{font-family:"Playfair Display",Georgia,serif;font-size:21px;font-weight:700}
+  .detail-head .dasin{color:var(--faint);font-size:12px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .selrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+  .selrow label{font-size:10.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px}
+  .selrow select{background:var(--card);color:var(--ink);border:1px solid var(--line);min-width:280px}
+  .patterns{margin-top:var(--gap)}
+  .pat{display:flex;gap:11px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px 16px;margin-bottom:10px;font-size:13.5px;color:#4A3A43;box-shadow:var(--shadow)}
+  .pat .pd{flex:0 0 auto;width:8px;height:8px;border-radius:50%;margin-top:6px}
+  .pat.good .pd{background:var(--good)} .pat.bad .pd{background:var(--bad)} .pat.neutral .pd{background:var(--c25)}
+  .pat b{color:var(--ink)}
+  /* names */
+  .nameslist{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;margin-top:6px}
+  .nrow{display:flex;align-items:center;gap:10px}
+  .nrow .na{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;width:96px;flex:0 0 auto}
+  .nrow input{flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--ink);background:#fff}
+  .nrow input:focus{outline:none;border-color:var(--c26)}
+  .nrow .ns{font-size:11px;color:var(--faint);width:64px;text-align:right;flex:0 0 auto}
+  .ta{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--ink)}
+  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px;padding-bottom:6px;line-height:1.6}
+  @media(max-width:1080px){.kpis{grid-template-columns:repeat(3,1fr)}.nameslist{grid-template-columns:1fr}}
+  @media(max-width:620px){.kpis,.kpis.d8{grid-template-columns:repeat(2,1fr)}body{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hdr-row">
+      <div>
+        <div class="brand"><span id="brandMark">Intimate <span class="rose">Rose</span></span> — Prime Day Performance, YoY</div>
+        <div class="sub">Aligned to Prime Day (2025 = Jul 8–11, 2026 = Jun 23–26). Comparing the run-up and event by days <b>relative to Prime Day</b>. Window: 2 weeks before Prime Day through its final day.</div>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label>Brand</label>
+          <div class="htoggle" id="brandToggle"><button data-b="ir" class="on">Intimate Rose</button><button data-b="ac">Aged &amp; Charred</button></div>
+        </div>
+        <div class="ctl"><label for="winFilter">Window</label>
+          <select id="winFilter"><option value="full">Lead-up + Prime Day</option><option value="pd">Prime Day only</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="winlab" id="winLabel"></div>
+  </header>
+
+  <div class="uploadcard" id="uploadCard">
+    <div class="up-left">
+      <div class="up-title">Upload your Amazon export CSVs</div>
+      <div class="up-desc">Drop both files here, or click to choose. Same per-ASIN/day export format. Year is detected automatically; re-uploading a year replaces it. Product names are pre-filled and editable under the Names tab.</div>
+      <div class="up-status" id="upStatus">No files loaded yet — add last year's and this year's exports.</div>
+    </div>
+    <div class="up-actions">
+      <label class="btn" for="fileInput">Choose CSV files</label>
+      <input id="fileInput" type="file" accept=".csv,text/csv" multiple hidden>
+      <button class="btn ghost" id="clearBtn">Clear</button>
+    </div>
+  </div>
+
+  <div id="empty" class="empty">
+    <div class="big">Waiting for data</div>
+    <div>Upload last year's and this year's CSV exports to build the Prime Day comparison.</div>
+    <div class="steps">
+      • <b>This year (2026):</b> export covering at least Jun 9 → Jun 26.<br>
+      • <b>Last year (2025):</b> export covering at least Jun 24 → Jul 11.<br>
+      • The dashboard compares the days present in <b>both</b> files, aligned to each year's Prime Day, so a mid-event upload still compares fairly and fills in as you add more.
+    </div>
+  </div>
+
+  <div id="dashboard" style="display:none">
+    <div class="tabs">
+      <button data-tab="overview" class="on">Overview</button>
+      <button data-tab="detail">Product detail</button>
+      <button data-tab="names">Names</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div id="tab-overview">
+      <div class="insight"><span class="dot"></span><div id="insightText"></div></div>
+      <section class="kpis" id="kpis"></section>
+      <div class="kpi-note" id="kpiNote"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3 id="trendTitle">Revenue pacing toward Prime Day</h3><div class="note" id="trendNote"></div></div>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <div class="legend"><span class="k"><span class="sw" style="background:var(--c26)"></span>2026</span><span class="k"><span class="sw" style="background:var(--c25)"></span>2025</span></div>
+            <div class="toggle" id="trendToggle"><button data-mode="daily" class="on">Daily</button><button data-mode="cum">Cumulative</button></div>
+          </div>
+        </div>
+        <div class="cv"><canvas id="trendChart"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3 id="cmTitle">Contribution Margin pacing toward Prime Day</h3><div class="note" id="cmNote"></div></div>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <div class="legend"><span class="k"><span class="sw" style="background:var(--c26)"></span>2026</span><span class="k"><span class="sw" style="background:var(--c25)"></span>2025</span></div>
+            <div class="toggle" id="cmUnitToggle"><button data-unit="usd" class="on">$</button><button data-unit="pct">%</button></div>
+            <div class="toggle" id="cmTrendToggle"><button data-mode="daily" class="on">Daily</button><button data-mode="cum">Cumulative</button></div>
+          </div>
+        </div>
+        <div class="cv"><canvas id="cmChart"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <h3>Top products — sales YoY</h3>
+        <div class="note">Top 12 by current-year revenue in the window. Rose = 2026, mauve = 2025.</div>
+        <div class="cv"><canvas id="prodChart"></canvas></div>
+      </div>
+
+      <div class="tablewrap">
+        <h3>Per-product detail <span id="tableScope" style="font-weight:500;color:var(--faint);font-size:12px"></span></h3>
+        <table id="prodTable">
+          <thead><tr>
+            <th data-k="name" data-t="str">Product</th>
+            <th data-k="s26" data-t="num" class="sorted">Sales '26</th>
+            <th data-k="s25" data-t="num">Sales '25</th>
+            <th data-k="sd" data-t="num">Δ Sales</th>
+            <th data-k="se26" data-t="num">Sess '26</th>
+            <th data-k="se25" data-t="num">Sess '25</th>
+            <th data-k="ad26" data-t="num">Ad Spend '26</th>
+            <th data-k="ad25" data-t="num">Ad Spend '25</th>
+            <th data-k="adsd" data-t="num">Δ Ad</th>
+            <th data-k="cm26" data-t="num">CM '26</th>
+            <th data-k="cm25" data-t="num">CM '25</th>
+            <th data-k="cmsd" data-t="num">Δ CM</th>
+            <th data-k="m26" data-t="num">Margin '26</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+          <tfoot id="tfoot"></tfoot>
+        </table>
+        <div class="kpi-note" id="tableNote" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- PRODUCT DETAIL -->
+    <div id="tab-detail" hidden>
+      <div class="selrow" style="margin-top:var(--gap)">
+        <div><label for="prodSelect">Select a product</label>
+          <select id="prodSelect"></select></div>
+      </div>
+      <div class="detail-head">
+        <div><div class="dname" id="dName">—</div><div class="dasin" id="dAsin"></div></div>
+      </div>
+      <section class="kpis d8" id="detKpis"></section>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>Pacing toward Prime Day — selected product</h3><div class="note" id="detChartNote"></div></div>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <div class="legend"><span class="k"><span class="sw" style="background:var(--c26)"></span>2026</span><span class="k"><span class="sw" style="background:var(--c25)"></span>2025</span></div>
+            <div class="toggle" id="detMetric">
+              <button data-m="sales" class="on">Sales</button><button data-m="profit">CM</button>
+              <button data-m="sess">Sessions</button><button data-m="ppcCost">Ad spend</button>
+            </div>
+          </div>
+        </div>
+        <div class="cv"><canvas id="detChart"></canvas></div>
+      </div>
+      <div class="panel patterns">
+        <h3 style="margin-bottom:10px">Patterns I notice</h3>
+        <div id="patternList"></div>
+      </div>
+    </div>
+
+    <!-- NAMES -->
+    <div id="tab-names" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>Product names</h3><div class="note">Pre-filled from the brand's catalog. Edit any name and it updates everywhere; blank reverts to the catalog default (or ASIN). Changes save automatically in this browser, per brand.</div></div>
+          <div style="display:flex;gap:10px"><button class="btn ghost sm" id="resetNames">Reset to defaults</button></div>
+        </div>
+        <div class="nameslist" id="namesList"></div>
+      </div>
+      <div class="panel">
+        <h3>Backup / restore names</h3>
+        <div class="note">Copy this to keep your names across devices, or paste a saved map and apply.</div>
+        <textarea class="ta" id="namesJson" spellcheck="false"></textarea>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <button class="btn sm" id="showNamesJson">Show current names</button>
+          <button class="btn sm" id="applyNamesJson">Apply pasted names</button>
+        </div>
+      </div>
+    </div>
+
+    <footer id="footer"></footer>
+  </div>
+</div>
+
+<script>
+/* ============ Prime Day config (edit for future events) ============ */
+const PD={2025:new Date(2025,6,8),2026:new Date(2026,5,23)}; // month 0-based: 6=Jul, 5=Jun
+const PD_DURATION=4, WIN_HI=14, WIN_LO=-(PD_DURATION-1), YEARS=[2025,2026], DAY=86400000;
+
+/* ============ brands: catalog name seeds (editable), theme, storage key ============ */
+const BRANDS={
+ ir:{label:'Intimate Rose', mark:'Intimate <span class="rose">Rose</span>', nkey:'ir_pd_names_v1', names:{
+ "B08DWNNSJC":"Myo-Inositol Blend (3-pack)","B07HR3GL6V":"Pelvic Wand (Standard)","B0CW23GG1Y":"Inositol Powder",
+ "B082TL1MDG":"Myo-Inositol + D-Chiro","B0CXQR4THG":"Inositol + Folate (30-day)","B07BKBCFDL":"Vaginal Dilators (Large set)",
+ "B07BKBY2DL":"Vaginal Dilators (Medium set)","B07BKB3852":"Vaginal Dilators (Small set)","B014GMBDQ2":"Kegel Exercise System",
+ "B07HR4Z4HQ":"Vibrating Pelvic Wand","B0B57FTH2J":"Rectal Dilators (8-pack 1–8)","B095KTT7RT":"Aloe Vera Capsules",
+ "B0B1NT7YZY":"Vibrating Pelvic Wand (v2)","B0DFMTR36Q":"Menopause Support","B01KVSMTM2":"Vaginal Probiotics",
+ "B07BKB4NR9":"Vaginal Dilators (Full set 1–8)","B0BH38QNR3":"Rectal Dilators (4-pack 5–8)","B07GRC4T3G":"Boric Acid Suppositories (30ct)",
+ "B0BH39GL3F":"Rectal Dilators (4-pack 3–6)","B0BH3955BH":"Rectal Dilators (4-pack 1–4)","B0DFCXFTLF":"Boric Acid Suppositories (14ct)",
+ "B0CTP5DSV9":"Perineal Massager (Labor)","B0D74YBLXF":"Bendable Pelvic Wand","B0F8P4HLPC":"Toy Cleaner (7oz)",
+ "B089PQS2M6":"Suppository Applicators (30ct)","B0F8P4FP41":"Toy Cleaner (Travel)","B07YVNT3W8":"Suppository Applicators (15ct)",
+ "B0F9FT334T":"GLP-1 Support (Berberine)","B08PDSVVMQ":"Hot/Cold Pelvic Wand","B0F9FSC9PJ":"GLP-1 Journey Support",
+ "B0DTV5SFVL":"Vitex Chasteberry","B095KYM3X6":"Vitex Chasteberry (v2)","B0FXH8GNRW":"Dihydroberberine (DHB)",
+ "B07WLXJY29":"Dilator Handle","B0DT6VHLNM":"Inositol + Folate (3-pack)","B09K6N9RMR":"Mastectomy Seatbelt Pillow",
+ "B0FKBYYWD7":"Berberine 3-in-1","B089Q12QNC":"Suppository Applicators (45ct)","B09V6TZWXS":"Mastectomy Pillow (bundle)",
+ "B0GVFQW13L":"Vaginal Dilator (Size 1)","B0DJ9D5GXW":"Rectal Dilators (4-pack 1–4, v2)","B0CXQ7221X":"Lubricant (8oz)",
+ "B07ZS43FMT":"Lubricant (5×8oz)","B07ZS3FG4H":"Lubricant (3×8oz)","B0GLGSW78G":"Lubricant Premium (5-pack)",
+ "B0DW57VMPR":"Lubricant Premium (3-pack)","B075CV82L7":"Vulva Balm","B0FJ8VMMXW":"Tallow & Honey Balm",
+ "B0CXQ7QL7Q":"Lubricant (Travel 10pk)","B01H0RPPRI":"Velvet Rose Lubricant"}},
+ ac:{label:'Aged & Charred', mark:'Aged &amp; <span class="rose">Charred</span>', nkey:'ac_pd_names_v1', names:{
+ "B0DNNGLD5V":"Personalised Smoker Kit (Butane)","B0FP59R7M1":"Electric Smoker Kit (Bundle)","B09B47CX61":"Smoker Kit (Butane + Syrup)",
+ "B0FL7X1R8N":"Custom Smoker Kit (Premium)","B09BGRT2HM":"Smoker Kit (No Butane)","B0FRB4D449":"Old Fashioned Bundle",
+ "B09XVJ8T3R":"Smoker Kit (Butane, Syrup, Chips)","B0GQH4MQWM":"Old Fashioned Syrup (2-pack)","B0FMY58PLD":"Old Fashioned Syrup",
+ "B0GK9JYRRL":"Amarena Cherries (6-pack)","B0GKB4HJ3B":"Amarena Cherries (3-pack)","B09HRBX39V":"Barrel Smoker Kit (Butane)",
+ "B0CZ7Q4VVB":"Roaring 20s Glasses (Set 4)","B0CZ7Q338X":"Crystal Whiskey Glasses (Set 4)","B0FPTB1NNP":"Amarena Cherries (single)",
+ "B0H121Q456":"Amarena Cherries (10.5oz)","B09QFLBG8H":"Wood Chips (Bold 4-pack)","B09P2WQ2MH":"Wood Chips (Variety 4-pack)",
+ "B09QFDX8GX":"Wood Chips (Fruit 4-pack)","B0CH8PRG94":"Wood Chips (Combo 4-pack)","B0D3RG76BG":"Whiskey Barrel Shelf",
+ "B0D4SCSBRX":"Oak Barrel Shelf","B0D4RFJCP6":"Bourbon Barrel Shelf","B0D2Y9F1LD":"Leather-Wrapped Glasses",
+ "B0GH7RHBN7":"Barrel Top Stand (Wood)","B0GH7QC61V":"Barrel Top Stand (Charcuterie)","B0DFHDF21V":"Barrel Top Stand",
+ "B0FKPYYMF5":"Dried Orange Slices","B0D2Y9PWV1":"Classic Glasses (Set 4)","B0GH81Y2DK":"Barrel Top Stand (Personalized)"}}
+};
+let BRAND='ir';
+function defNames(){return BRANDS[BRAND].names;}
+let USER_NAMES={};
+function nameOf(asin){ return (USER_NAMES[asin]&&USER_NAMES[asin].trim()) || defNames()[asin] || asin; }
+async function loadNames(){const key=BRANDS[BRAND].nkey;
+  try{const raw=localStorage.getItem(key);USER_NAMES=raw?(JSON.parse(raw)||{}):{};return;}catch(e){}
+  try{if(window.storage&&window.storage.get){const r=await window.storage.get(key);USER_NAMES=(r&&r.value)?(JSON.parse(r.value)||{}):{};return;}}catch(e){}
+  USER_NAMES={};}
+async function saveNames(){const key=BRANDS[BRAND].nkey,val=JSON.stringify(USER_NAMES);
+  try{localStorage.setItem(key,val);return;}catch(e){}
+  try{if(window.storage&&window.storage.set)await window.storage.set(key,val);}catch(e){}}
+
+/* ============ helpers ============ */
+const fmtMoney=v=>{const a=Math.abs(v);if(a>=1e6)return(v<0?'-':'')+'$'+(a/1e6).toFixed(2)+'M';if(a>=1e3)return(v<0?'-':'')+'$'+(a/1e3).toFixed(1)+'K';return(v<0?'-$':'$')+a.toFixed(0);};
+const fmtMoneyFull=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:0});
+const fmtNum=v=>Math.round(v).toLocaleString();
+const fmtPct=v=>(v>=0?'':'-')+Math.abs(v).toFixed(1)+'%';
+const pctDelta=(c,p)=>p===0?null:(c-p)/p*100;
+const MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDate=d=>MONS[d.getMonth()]+' '+d.getDate();
+function deltaCell(cur,prev,favUp){
+  if((prev===0||prev===null)&&cur===0) return '<span style="color:var(--faint)">—</span>';
+  if(prev===0||prev===null) return '<span style="color:var(--faint)">new</span>';
+  if(prev<0){const up=cur>prev,good=favUp?up:!up;return `<span class="${good?'pos':'neg'}">${up?'▲':'▼'}</span>`;}
+  const pct=(cur-prev)/prev*100,up=pct>=0,good=favUp?up:!up;
+  return `<span class="${good?'pos':'neg'}">${fmtPct(pct)}</span>`;
+}
+
+/* ============ parsing ============ */
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function parseDMY(s){ if(s==null)return null;s=String(s).trim();if(!s)return null;
+  const m=s.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3,})[-\/ ](\d{2,4})$/);
+  if(m){const mi=MON[m[2].slice(0,3).toLowerCase()];if(mi===undefined)return null;let y=+m[3];if(y<100)y+=2000;return new Date(y,mi,+m[1]);}
+  const d=new Date(s);return isNaN(d.getTime())?null:d; }
+function toNum(v){if(v==null)return 0;const s=String(v).replace(/[%,$\s]/g,'');if(s==='')return 0;const n=parseFloat(s);return isNaN(n)?0:n;}
+function hasVal(v){if(v==null)return false;const s=String(v).replace(/[%,$\s]/g,'');return s!==''&&!isNaN(parseFloat(s));}
+function dbpdOf(year,d){return Math.round((PD[year]-d)/DAY);}
+function normalize(row){const dt=parseDMY(row['Date']);if(!dt)return null;const y=dt.getFullYear();if(!(y in PD))return {skip:y};
+  const asin=(row['ASIN']||'').toString().trim();if(!asin)return null;
+  return {y,dbpd:dbpdOf(y,dt),date:dt,asin,sales:toNum(row['Sales']),units:Math.round(toNum(row['Units'])),orders:Math.round(toNum(row['Orders'])),
+    profit:toNum(row['Profits']),sess:Math.round(toNum(row['Sessions'])),hasSess:hasVal(row['Sessions']),
+    ppcCost:toNum(row['PPC Cost']),ppcSales:toNum(row['PPC Sales']),org:Math.round(toNum(row['Organic Units'])),isSB:/sponsored/i.test(asin)};}
+
+/* ============ state ============ */
+let DATA_ALL={ir:{2025:[],2026:[]},ac:{2025:[],2026:[]}}, DATA=DATA_ALL.ir, MODEWIN='full', trendMode='daily', cmTrendMode='daily', cmUnit='usd';
+let curTab='overview', selAsin=null, detMetric='sales';
+
+/* ============ windowing & aggregation ============ */
+function targetRange(){return MODEWIN==='pd'?[WIN_LO,0]:[WIN_LO,WIN_HI];}
+function volKeys(){const [lo,hi]=targetRange();const set=y=>new Set(DATA[y].filter(r=>r.dbpd>=lo&&r.dbpd<=hi).map(r=>r.dbpd));const a=set(2025),b=set(2026);return [...a].filter(k=>b.has(k)).sort((x,y)=>y-x);}
+function keyLabel(k){return k>0?k+'d':'PD'+(1-k);}
+/* days Amazon has actually reported sessions for (sess>0). A day with 0/blank
+   sessions = not reported yet (the recent ~3–4 days), treated as no-data, never as a real zero. */
+function reportedSet(year){const s=new Set();for(const r of DATA[year])if(!r.isSB&&r.hasSess&&r.sess>0)s.add(r.dbpd);return s;}
+function matchedSess(keys){const r25=reportedSet(2025),r26=reportedSet(2026);return new Set(keys.filter(k=>r25.has(k)&&r26.has(k)));}
+function vol(year,keys){const ks=new Set(keys);let sales=0,profit=0,units=0,orders=0,ppcCost=0;for(const r of DATA[year])if(ks.has(r.dbpd)){sales+=r.sales;profit+=r.profit;units+=r.units;orders+=r.orders;ppcCost+=r.ppcCost;}return {sales,profit,units,orders,ppcCost,margin:sales?profit/sales*100:0};}
+function sessionStats(keys){const inWin=new Set(keys);const sd=y=>{const s=new Set();for(const r of DATA[y])if(!r.isSB&&inWin.has(r.dbpd)&&r.hasSess&&r.sess>0)s.add(r.dbpd);return s;};
+  const m25=sd(2025),m26=sd(2026);const matched=[...m25].filter(k=>m26.has(k));const ms=new Set(matched);
+  const agg=y=>{let se=0,u=0;for(const r of DATA[y])if(!r.isSB&&ms.has(r.dbpd)){se+=r.sess;u+=r.units;}return {sess:se,units:u};};
+  const a25=agg(2025),a26=agg(2026);return {matched,s25:a25,s26:a26,conv25:a25.sess?a25.units/a25.sess*100:0,conv26:a26.sess?a26.units/a26.sess*100:0};}
+function byProduct(keys){const ks=new Set(keys);const sOK=matchedSess(keys);const m={};
+  for(const r of DATA[2025].concat(DATA[2026])){if(r.isSB||!ks.has(r.dbpd))continue;
+    if(!m[r.asin])m[r.asin]={asin:r.asin,s26:0,s25:0,se26:0,se25:0,ad26:0,ad25:0,cm26:0,cm25:0};
+    const o=m[r.asin],ok=sOK.has(r.dbpd);if(r.y===2026){o.s26+=r.sales;if(ok)o.se26+=r.sess;o.ad26+=r.ppcCost;o.cm26+=r.profit;}else{o.s25+=r.sales;if(ok)o.se25+=r.sess;o.ad25+=r.ppcCost;o.cm25+=r.profit;}}
+  return Object.values(m).map(o=>({...o,name:nameOf(o.asin),sd:pctDelta(o.s26,o.s25),adsd:pctDelta(o.ad26,o.ad25),cmsd:pctDelta(o.cm26,o.cm25),m26:o.s26?o.cm26/o.s26*100:0}));}
+function sumByKey(year,keys,field){const m=new Map(keys.map(k=>[k,0]));for(const r of DATA[year])if(m.has(r.dbpd))m.set(r.dbpd,m.get(r.dbpd)+r[field]);return keys.map(k=>+m.get(k).toFixed(2));}
+function sumByKeyAsin(year,keys,asin,field){const m=new Map(keys.map(k=>[k,0]));for(const r of DATA[year])if(r.asin===asin&&m.has(r.dbpd))m.set(r.dbpd,m.get(r.dbpd)+r[field]);return keys.map(k=>+m.get(k).toFixed(2));}
+
+/* ============ KPI cards / overview ============ */
+function card(lab,val,delta,prev,favUp,isPP){
+  let chg='';
+  if(delta===null) chg=`<div class="chg"><span class="pill g">NEW</span></div>`;
+  else{const up=delta>=0,good=favUp?up:!up,arrow=up?'▲':'▼',txt=isPP?(up?'+':'')+delta.toFixed(1)+' pp':fmtPct(delta);
+    chg=`<div class="chg ${good?'up':'down'}">${arrow} ${txt} <span style="color:var(--faint);font-weight:500">YoY</span></div>`;}
+  return `<div class="kpi"><div class="lab">${lab}</div><div class="val">${val}</div>${chg}<div class="ly">${prev}</div></div>`;
+}
+function renderKPIs(v26,v25,ss){
+  document.getElementById('kpis').innerHTML=[
+    card('Net Sales',fmtMoney(v26.sales),pctDelta(v26.sales,v25.sales),'vs '+fmtMoney(v25.sales)+' LY',true,false),
+    card('Units Sold',fmtNum(v26.units),pctDelta(v26.units,v25.units),'vs '+fmtNum(v25.units)+' LY',true,false),
+    card('Contribution Margin',fmtMoney(v26.profit),pctDelta(v26.profit,v25.profit),'vs '+fmtMoney(v25.profit)+' LY',true,false),
+    card('Sessions',fmtNum(ss.s26.sess),pctDelta(ss.s26.sess,ss.s25.sess),'vs '+fmtNum(ss.s25.sess)+' LY',true,false),
+    card('Conversion',ss.conv26.toFixed(1)+'%',(ss.conv26-ss.conv25),ss.conv25.toFixed(1)+'% LY · units/session',true,true),
+    card('Margin',v26.margin.toFixed(1)+'%',(v26.margin-v25.margin),v25.margin.toFixed(1)+'% LY',true,true),
+  ].join('');
+  const md=ss.matched.length;
+  document.getElementById('kpiNote').innerHTML=`Sales, units &amp; contribution margin cover the full matched window. Sessions &amp; conversion use only the <b>${md} day${md===1?'':'s'}</b> with reported traffic in <b>both</b> years — Amazon's session data lags, so the most recent days (often the last 3–4) count as <b>no data, not zero</b>, and are left out of session &amp; conversion figures.`;
+}
+function renderInsight(v26,v25,ss){
+  const sd=pctDelta(v26.sales,v25.sales),pd=pctDelta(v26.profit,v25.profit),ud=pctDelta(v26.units,v25.units),sed=pctDelta(ss.s26.sess,ss.s25.sess);
+  let t=`<b>${MODEWIN==='pd'?'Prime Day (event days only)':'Prime Day run-up + event'}:</b> revenue ${sd>=0?'+':''}${sd!=null?sd.toFixed(0):'—'}% (${fmtMoney(v25.sales)} → ${fmtMoney(v26.sales)}) and units ${ud>=0?'+':''}${ud!=null?ud.toFixed(0):'—'}% (${fmtNum(v25.units)} → ${fmtNum(v26.units)}), `;
+  t+=`with contribution margin ${pd>=0?'+':''}${pd!=null?pd.toFixed(0):'—'}% and margin ${(v26.margin-v25.margin>=0?'+':'')}${(v26.margin-v25.margin).toFixed(1)} pts to <b>${v26.margin.toFixed(1)}%</b>. `;
+  t+=`Traffic ${sed>=0?'up':'down'} ${sed!=null?Math.abs(sed).toFixed(0):'—'}% (sessions ${fmtNum(ss.s25.sess)} → ${fmtNum(ss.s26.sess)}), conversion ${ss.conv25.toFixed(1)}% → <b>${ss.conv26.toFixed(1)}%</b>.`;
+  document.getElementById('insightText').innerHTML=t;
+}
+
+/* ============ charts ============ */
+let trendChart,cmChart,prodChart,detChart;
+function pdTip(items){const l=items[0].label;return /^PD\d/.test(l)?('Prime Day, day '+l.slice(2)):l.replace('d','')+' days before Prime Day';}
+function lineCfg(labels,d26,d25,fmtY,fmtTip){return {type:'line',data:{labels,datasets:[
+    {label:'2026',data:d26,borderColor:'#C0397A',backgroundColor:'#C0397A22',borderWidth:2.5,fill:true,tension:.3,pointRadius:2,pointHoverRadius:5},
+    {label:'2025',data:d25,borderColor:'#B295A4',backgroundColor:'#B295A418',borderWidth:2,fill:true,tension:.3,pointRadius:2,pointHoverRadius:5,borderDash:[5,4]}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{title:pdTip,label:c=>c.dataset.label+': '+fmtTip(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},title:{display:true,text:'Days before Prime Day → event',color:'#A4939C',font:{size:11}},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},
+      y:{grid:{color:'#F4E9EE'},ticks:{callback:fmtY}}}}};}
+function buildTrend(keys){const labels=keys.map(keyLabel);let d26=sumByKey(2026,keys,'sales'),d25=sumByKey(2025,keys,'sales');
+  if(trendMode==='cum'){const c=a=>a.reduce((x,v,i)=>{x.push(+((x[i-1]||0)+v).toFixed(2));return x;},[]);d26=c(d26);d25=c(d25);}
+  document.getElementById('trendNote').textContent=(trendMode==='cum'?'Cumulative revenue ':'Daily revenue ')+'by days relative to Prime Day (right = into the event).';
+  if(trendChart)trendChart.destroy();trendChart=new Chart(document.getElementById('trendChart'),lineCfg(labels,d26,d25,v=>fmtMoney(v),v=>fmtMoneyFull(v)));}
+function cmSeries(year,keys){const pa=sumByKey(year,keys,'profit'),sa=sumByKey(year,keys,'sales');
+  if(cmUnit==='usd'){let arr=pa.slice();if(cmTrendMode==='cum')arr=arr.reduce((x,v,i)=>{x.push(+((x[i-1]||0)+v).toFixed(2));return x;},[]);return arr;}
+  if(cmTrendMode==='cum'){let cp=0,cs=0;return keys.map((k,i)=>{cp+=pa[i];cs+=sa[i];return cs?+(cp/cs*100).toFixed(2):0;});}
+  return keys.map((k,i)=>sa[i]?+(pa[i]/sa[i]*100).toFixed(2):0);}
+function buildCM(keys){const labels=keys.map(keyLabel),isPct=cmUnit==='pct';
+  document.getElementById('cmNote').textContent=(cmTrendMode==='cum'?'Cumulative ':'Daily ')+(isPct?'contribution margin %':'contribution margin ($)')+' by days relative to Prime Day. Net of ad spend.';
+  if(cmChart)cmChart.destroy();cmChart=new Chart(document.getElementById('cmChart'),lineCfg(labels,cmSeries(2026,keys),cmSeries(2025,keys),v=>isPct?v.toFixed(0)+'%':fmtMoney(v),v=>isPct?v.toFixed(1)+'%':fmtMoneyFull(v)));}
+function buildProd(keys){const p=byProduct(keys).filter(x=>x.s26>0||x.s25>0).sort((a,b)=>b.s26-a.s26).slice(0,12);
+  if(prodChart)prodChart.destroy();
+  prodChart=new Chart(document.getElementById('prodChart'),{type:'bar',data:{labels:p.map(x=>x.name.length>34?x.name.slice(0,33)+'…':x.name),datasets:[
+      {label:'2026',data:p.map(x=>x.s26),backgroundColor:'#C0397ACC',borderColor:'#C0397A',borderWidth:1,borderRadius:3},
+      {label:'2025',data:p.map(x=>x.s25),backgroundColor:'#B295A4AA',borderColor:'#B295A4',borderWidth:1,borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtMoneyFull(c.parsed.x)}}},
+      scales:{x:{beginAtZero:true,grid:{color:'#F4E9EE'},ticks:{callback:v=>fmtMoney(v)}},y:{grid:{display:false},ticks:{font:{size:11}}}}}});}
+
+/* ============ table ============ */
+let tableData=[],sortKey='s26',sortType='num',sortDesc=true;
+function renderTable(keys){
+  tableData=byProduct(keys).filter(x=>x.s26>0||x.s25>0);sortAndDraw();
+  const ks=new Set(keys);const t=(y,f)=>{let s=0;for(const r of DATA[y])if(!r.isSB&&ks.has(r.dbpd))s+=r[f];return s;};
+  const sOK=matchedSess(keys);const tSe=y=>{let s=0;for(const r of DATA[y])if(!r.isSB&&sOK.has(r.dbpd))s+=r.sess;return s;};
+  const s26=t(2026,'sales'),s25=t(2025,'sales'),se26=tSe(2026),se25=tSe(2025),ad26=t(2026,'ppcCost'),ad25=t(2025,'ppcCost'),cm26=t(2026,'profit'),cm25=t(2025,'profit');
+  document.getElementById('tfoot').innerHTML=`<tr><td>Total (products)</td>
+    <td>${fmtMoneyFull(s26)}</td><td>${fmtMoneyFull(s25)}</td><td>${deltaCell(s26,s25,true)}</td>
+    <td>${fmtNum(se26)}</td><td>${fmtNum(se25)}</td>
+    <td>${fmtMoneyFull(ad26)}</td><td>${fmtMoneyFull(ad25)}</td><td>${deltaCell(ad26,ad25,false)}</td>
+    <td>${fmtMoneyFull(cm26)}</td><td>${fmtMoneyFull(cm25)}</td><td>${deltaCell(cm26,cm25,true)}</td>
+    <td>${s26?(cm26/s26*100).toFixed(1):'0.0'}%</td></tr>`;
+  const sb=y=>{let s=0;for(const r of DATA[y])if(r.isSB&&ks.has(r.dbpd))s+=r.ppcCost;return s;};const sb26=sb(2026),sb25=sb(2025);
+  let note=`<b>CM</b> = contribution margin. CM &amp; Ad Spend are <b>per-SKU</b> (each product's own Sponsored Products spend). Session columns count only days reported in both years; recent unreported days are excluded, not counted as zero.`;
+  if(sb26>0||sb25>0) note+=` A Sponsored Brands campaign (${fmtMoneyFull(sb26)} in 2026 vs ${fmtMoneyFull(sb25)} in 2025) isn't attributable to one SKU; it's in the headline CM &amp; Margin but sits above these rows.`;
+  document.getElementById('tableNote').innerHTML=note;
+}
+function sortAndDraw(){
+  tableData.sort((a,b)=>{let x=a[sortKey],y=b[sortKey];if(sortType==='str'){x=(x||'').toLowerCase();y=(y||'').toLowerCase();return sortDesc?(y>x?1:-1):(x>y?1:-1);}x=x===null?-Infinity:x;y=y===null?-Infinity:y;return sortDesc?y-x:x-y;});
+  document.getElementById('tbody').innerHTML=tableData.map(r=>{
+    let sd;if(r.s25===0&&r.s26>0)sd='<span class="pos">NEW</span>';else if(r.s26===0&&r.s25>0)sd='<span class="neg">−100%</span>';else sd=`<span class="${r.sd>=0?'pos':'neg'}">${fmtPct(r.sd)}</span>`;
+    let tag='';if(r.s25===0&&r.s26>0)tag='<span class="tag new">NEW</span>';else if(r.s26===0&&r.s25>0)tag='<span class="tag drop">DROPPED</span>';
+    return `<tr><td><span class="pname">${r.name}</span>${tag}<br><span class="pasin">${r.asin}</span></td>
+      <td>${fmtMoneyFull(r.s26)}</td><td>${fmtMoneyFull(r.s25)}</td><td>${sd}</td>
+      <td>${fmtNum(r.se26)}</td><td>${fmtNum(r.se25)}</td>
+      <td>${fmtMoneyFull(r.ad26)}</td><td>${fmtMoneyFull(r.ad25)}</td><td>${deltaCell(r.ad26,r.ad25,false)}</td>
+      <td>${fmtMoneyFull(r.cm26)}</td><td>${fmtMoneyFull(r.cm25)}</td><td>${deltaCell(r.cm26,r.cm25,true)}</td>
+      <td>${r.m26.toFixed(1)}%</td></tr>`;}).join('');
+}
+document.querySelectorAll('#prodTable thead th').forEach(th=>{th.addEventListener('click',()=>{const k=th.dataset.k;if(k===sortKey)sortDesc=!sortDesc;else{sortKey=k;sortType=th.dataset.t;sortDesc=th.dataset.t==='num';}document.querySelectorAll('#prodTable thead th').forEach(x=>x.classList.remove('sorted'));th.classList.add('sorted');sortAndDraw();});});
+
+/* ============ product detail ============ */
+function getDetail(asin,keys){const ks=new Set(keys);
+  const sdays=y=>{const s=new Set();for(const r of DATA[y])if(r.asin===asin&&ks.has(r.dbpd)&&r.hasSess&&r.sess>0)s.add(r.dbpd);return s;};
+  const m=new Set([...sdays(2025)].filter(k=>sdays(2026).has(k)));
+  const d={asin,name:nameOf(asin),s26:0,s25:0,u26:0,u25:0,cm26:0,cm25:0,ad26:0,ad25:0,ev26:0,ev25:0,se26:0,se25:0,um26:0,um25:0};
+  for(const r of DATA[2026])if(r.asin===asin&&ks.has(r.dbpd)){d.s26+=r.sales;d.u26+=r.units;d.cm26+=r.profit;d.ad26+=r.ppcCost;if(r.dbpd<=0)d.ev26+=r.sales;if(m.has(r.dbpd)){d.se26+=r.sess;d.um26+=r.units;}}
+  for(const r of DATA[2025])if(r.asin===asin&&ks.has(r.dbpd)){d.s25+=r.sales;d.u25+=r.units;d.cm25+=r.profit;d.ad25+=r.ppcCost;if(r.dbpd<=0)d.ev25+=r.sales;if(m.has(r.dbpd)){d.se25+=r.sess;d.um25+=r.units;}}
+  d.matchedDays=m.size;
+  d.conv26=d.se26?d.um26/d.se26*100:null; d.conv25=d.se25?d.um25/d.se25*100:null;
+  d.tacos26=d.s26?d.ad26/d.s26*100:null; d.tacos25=d.s25?d.ad25/d.s25*100:null;
+  d.margin26=d.s26?d.cm26/d.s26*100:0; d.margin25=d.s25?d.cm25/d.s25*100:0;
+  d.asp26=d.u26?d.s26/d.u26:null; d.asp25=d.u25?d.s25/d.u25:null;
+  return d;
+}
+function detCard(lab,val,delta,prev,favUp,isPP){ return card(lab,val,delta,prev,favUp,isPP); }
+function renderDetailCards(d){
+  const c=[];
+  c.push(detCard('Sales',fmtMoney(d.s26),pctDelta(d.s26,d.s25),'vs '+fmtMoney(d.s25)+' LY',true,false));
+  c.push(detCard('Units',fmtNum(d.u26),pctDelta(d.u26,d.u25),'vs '+fmtNum(d.u25)+' LY',true,false));
+  c.push(detCard('Contribution Margin',fmtMoney(d.cm26),pctDelta(d.cm26,d.cm25),'vs '+fmtMoney(d.cm25)+' LY',true,false));
+  c.push(detCard('Margin',d.margin26.toFixed(1)+'%',(d.margin26-d.margin25),d.margin25.toFixed(1)+'% LY',true,true));
+  c.push(detCard('Sessions',d.se26?fmtNum(d.se26):'—',(d.se26&&d.se25)?pctDelta(d.se26,d.se25):null,d.se25?('vs '+fmtNum(d.se25)+' LY'):'no matched traffic',true,false));
+  c.push(detCard('Conversion',d.conv26!=null?d.conv26.toFixed(1)+'%':'—',(d.conv26!=null&&d.conv25!=null)?(d.conv26-d.conv25):null,d.conv25!=null?d.conv25.toFixed(1)+'% LY':'units/session',true,true));
+  c.push(detCard('Ad Spend',fmtMoney(d.ad26),pctDelta(d.ad26,d.ad25),'vs '+fmtMoney(d.ad25)+' LY',false,false));
+  c.push(detCard('TACOS',d.tacos26!=null?d.tacos26.toFixed(1)+'%':'—',(d.tacos26!=null&&d.tacos25!=null)?(d.tacos26-d.tacos25):null,d.tacos25!=null?d.tacos25.toFixed(1)+'% LY · ad/sales':'ad/sales',false,true));
+  document.getElementById('detKpis').innerHTML=c.join('');
+}
+function genPatterns(d){
+  const P=[];const add=(tone,text)=>P.push({tone,text});
+  if(d.s25===0&&d.s26>0){ add('neutral',`<b>New this year.</b> No 2025 baseline in this window; did ${fmtMoneyFull(d.s26)} in sales and ${fmtMoneyFull(d.cm26)} contribution margin.`); }
+  else if(d.s26===0&&d.s25>0){ add('bad',`<b>No sales this year</b> vs ${fmtMoneyFull(d.s25)} last year in this window. Check listing status / availability.`); return P; }
+  else {
+    const sd=pctDelta(d.s26,d.s25); add(sd>=10?'good':sd<=-10?'bad':'neutral',`<b>Sales ${sd>=0?'up':'down'} ${Math.abs(sd).toFixed(0)}%</b> YoY (${fmtMoneyFull(d.s25)} → ${fmtMoneyFull(d.s26)}).`);
+  }
+  // traffic vs conversion
+  if(d.se25&&d.se26&&d.conv25!=null&&d.conv26!=null){
+    const sed=pctDelta(d.se26,d.se25),cpp=d.conv26-d.conv25;
+    if(sed>15&&cpp>0.5) add('good',`Growth is broad: traffic +${sed.toFixed(0)}% and conversion +${cpp.toFixed(1)} pts (to ${d.conv26.toFixed(1)}%).`);
+    else if(sed>15) add('neutral',`Traffic-led: sessions +${sed.toFixed(0)}%, conversion ${cpp>=0?'+':''}${cpp.toFixed(1)} pts (to ${d.conv26.toFixed(1)}%).`);
+    else if(cpp>1) add('good',`Conversion-led: +${cpp.toFixed(1)} pts to ${d.conv26.toFixed(1)}% on roughly flat traffic (${sed>=0?'+':''}${sed.toFixed(0)}% sessions).`);
+    else if(cpp<-1) add('bad',`Conversion slipped ${cpp.toFixed(1)} pts to ${d.conv26.toFixed(1)}% — worth a listing/price check.`);
+  }
+  // price / mix
+  if(d.asp25&&d.asp26){const ap=pctDelta(d.asp26,d.asp25);
+    if(ap<=-8) add('neutral',`Average selling price down ${Math.abs(ap).toFixed(0)}% ($${d.asp25.toFixed(0)} → $${d.asp26.toFixed(0)}) — discounting or mix toward lower-priced variants.`);
+    else if(ap>=8) add('good',`Average selling price up ${ap.toFixed(0)}% ($${d.asp25.toFixed(0)} → $${d.asp26.toFixed(0)}).`);}
+  // ad efficiency / TACOS
+  if(d.tacos26!=null&&d.tacos25!=null){const tpp=d.tacos26-d.tacos25,ad=pctDelta(d.ad26,d.ad25);
+    if(tpp>3) add('bad',`Ad spend ${ad>=0?'+':''}${ad!=null?ad.toFixed(0):'—'}% is outpacing sales — <b>TACOS up ${tpp.toFixed(1)} pts to ${d.tacos26.toFixed(1)}%</b>.`);
+    else if(tpp<-3) add('good',`Ad efficiency improved — <b>TACOS down ${Math.abs(tpp).toFixed(1)} pts to ${d.tacos26.toFixed(1)}%</b>.`);
+    else add('neutral',`TACOS roughly flat at ${d.tacos26.toFixed(1)}%.`);
+    if(d.tacos26>25) add('bad',`TACOS is high (${d.tacos26.toFixed(1)}%) — ads are a large share of this SKU's revenue.`);
+  } else if(d.ad26>0&&(d.tacos25==null)) add('neutral',`Now running ads (${fmtMoneyFull(d.ad26)}) with little/no prior-year spend — TACOS ${d.tacos26!=null?d.tacos26.toFixed(1)+'%':'n/a'}.`);
+  // margin
+  const mpp=d.margin26-d.margin25;
+  if(d.cm26<0) add('bad',`Contribution margin is <b>negative</b> (${fmtMoneyFull(d.cm26)}) — losing money after ads at the SKU level.`);
+  else if(mpp<=-5) add('bad',`Margin compressed ${Math.abs(mpp).toFixed(1)} pts to ${d.margin26.toFixed(1)}%.`);
+  else if(mpp>=5) add('good',`Margin expanded ${mpp.toFixed(1)} pts to ${d.margin26.toFixed(1)}%.`);
+  // event concentration (full window only)
+  if(MODEWIN==='full'&&d.s26>0){const e26=d.ev26/d.s26*100,e25=d.s25>0?d.ev25/d.s25*100:null;
+    let txt=`The 4 Prime Day days drove <b>${e26.toFixed(0)}%</b> of this SKU's window sales`+(e25!=null?` (vs ${e25.toFixed(0)}% LY)`:'')+`.`;
+    add(e26>45?'neutral':'neutral', e26>45?txt+' Heavily event-driven.':txt);}
+  return P;
+}
+function renderPatterns(d){
+  document.getElementById('patternList').innerHTML=genPatterns(d).map(p=>`<div class="pat ${p.tone}"><span class="pd"></span><div>${p.text}</div></div>`).join('')
+    || '<div class="pat neutral"><span class="pd"></span><div>Not enough data to surface patterns for this product in the current window.</div></div>';
+}
+function buildDetChart(keys){
+  const fmap={sales:['sales',v=>fmtMoney(v),v=>fmtMoneyFull(v)],profit:['profit',v=>fmtMoney(v),v=>fmtMoneyFull(v)],sess:['sess',v=>fmtNum(v),v=>fmtNum(v)],ppcCost:['ppcCost',v=>fmtMoney(v),v=>fmtMoneyFull(v)]};
+  const [field,fy,ft]=fmap[detMetric]; const labels=keys.map(keyLabel);
+  const names={sales:'sales',profit:'contribution margin',sess:'sessions',ppcCost:'ad spend'};
+  let d26=sumByKeyAsin(2026,keys,selAsin,field),d25=sumByKeyAsin(2025,keys,selAsin,field),extra='';
+  if(detMetric==='sess'){const r26=reportedSet(2026),r25=reportedSet(2025);
+    d26=keys.map((k,i)=>r26.has(k)?d26[i]:null);d25=keys.map((k,i)=>r25.has(k)?d25[i]:null);
+    extra=' Days Amazon hasn\u2019t reported yet show as gaps, not zero.';}
+  document.getElementById('detChartNote').textContent='Daily '+names[detMetric]+' by days relative to Prime Day for the selected product.'+extra;
+  if(detChart)detChart.destroy();
+  detChart=new Chart(document.getElementById('detChart'),lineCfg(labels,d26,d25,fy,ft));
+}
+function populateProdSelect(keys){
+  const list=byProduct(keys).filter(x=>x.s26>0||x.s25>0).sort((a,b)=>b.s26-a.s26);
+  if(!list.length){document.getElementById('prodSelect').innerHTML='';selAsin=null;return;}
+  if(!selAsin||!list.some(x=>x.asin===selAsin)) selAsin=list[0].asin;
+  document.getElementById('prodSelect').innerHTML=list.map(x=>`<option value="${x.asin}" ${x.asin===selAsin?'selected':''}>${x.name} · ${x.asin}</option>`).join('');
+}
+function renderDetail(keys){
+  populateProdSelect(keys);
+  if(!selAsin){document.getElementById('dName').textContent='—';document.getElementById('dAsin').textContent='';document.getElementById('detKpis').innerHTML='';document.getElementById('patternList').innerHTML='';return;}
+  const d=getDetail(selAsin,keys);
+  document.getElementById('dName').textContent=d.name;
+  document.getElementById('dAsin').textContent=d.asin+(d.name!==d.asin?'':' (no name set — add one under Names)');
+  renderDetailCards(d); buildDetChart(keys); renderPatterns(d);
+}
+
+/* ============ names tab ============ */
+function asinsInData(){const s=new Set();for(const y of YEARS)for(const r of DATA[y])if(!r.isSB)s.add(r.asin);return [...s];}
+function renderNames(keys){
+  const bp=byProduct(keys); const sales=Object.fromEntries(bp.map(x=>[x.asin,x.s26]));
+  const list=asinsInData().sort((a,b)=>(sales[b]||0)-(sales[a]||0));
+  document.getElementById('namesList').innerHTML=list.map(a=>{
+    const val=(USER_NAMES[a]!=null?USER_NAMES[a]:(defNames()[a]||''));
+    return `<div class="nrow"><span class="na">${a}</span><input data-asin="${a}" value="${val.replace(/"/g,'&quot;')}" placeholder="${defNames()[a]||'short name'}"><span class="ns">${fmtMoney(sales[a]||0)}</span></div>`;}).join('')
+    || '<div class="note">Upload data to manage names.</div>';
+}
+document.getElementById('namesList').addEventListener('input',e=>{
+  const inp=e.target.closest('input'); if(!inp) return; const a=inp.dataset.asin;
+  const v=inp.value; if(v.trim()==='') delete USER_NAMES[a]; else USER_NAMES[a]=v;
+  saveNames(); refreshLabels();
+});
+document.getElementById('resetNames').addEventListener('click',()=>{USER_NAMES={};saveNames();const k=volKeys();renderNames(k);refreshLabels();});
+document.getElementById('showNamesJson').addEventListener('click',()=>{const eff={};asinsInData().forEach(a=>eff[a]=nameOf(a));document.getElementById('namesJson').value=JSON.stringify(eff,null,2);});
+document.getElementById('applyNamesJson').addEventListener('click',()=>{try{const o=JSON.parse(document.getElementById('namesJson').value);if(o&&typeof o==='object'){Object.keys(o).forEach(a=>{if(o[a])USER_NAMES[a]=String(o[a]);});saveNames();const k=volKeys();renderNames(k);refreshLabels();}}catch(err){alert('Could not parse — make sure it\u2019s valid JSON like {"B0...":"Name"}.');}});
+
+/* re-render labels everywhere (after a name edit) without disturbing the names inputs */
+function refreshLabels(){const keys=volKeys();if(!keys.length)return;buildProd(keys);renderTable(keys);renderDetail(keys);}
+
+/* ============ tabs ============ */
+function setTab(name){curTab=name;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  document.getElementById('tab-overview').hidden=name!=='overview';
+  document.getElementById('tab-detail').hidden=name!=='detail';
+  document.getElementById('tab-names').hidden=name!=='names';
+  if(name!=='overview'){ // charts need a resize tick when shown
+    setTimeout(()=>{if(detChart)detChart.resize();},30);
+  } else setTimeout(()=>{[trendChart,cmChart,prodChart].forEach(c=>c&&c.resize());},30);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+
+/* ============ dates / footer / orchestrate ============ */
+function dateRangeFor(year,keys){const ks=new Set(keys);let mn=null,mx=null;for(const r of DATA[year])if(ks.has(r.dbpd)){if(!mn||r.date<mn)mn=r.date;if(!mx||r.date>mx)mx=r.date;}return mn?fmtDate(mn)+' – '+fmtDate(mx):'—';}
+function renderFooter(keys){document.getElementById('footer').innerHTML=`Prime Day: Jul 8–11 (2025), Jun 23–26 (2026). Aligns by days relative to Prime Day; compares only the days present in both uploaded files (${keys.length} matched). Names pre-filled from ${BRANDS[BRAND].label}'s catalog, editable under the Names tab.`;}
+let EMPTY_HTML=null;
+function render(){
+  if(EMPTY_HTML===null)EMPTY_HTML=document.getElementById('empty').innerHTML;
+  const ready=DATA[2025].length>0&&DATA[2026].length>0;
+  document.getElementById('dashboard').style.display=ready?'block':'none';
+  document.getElementById('empty').style.display=ready?'none':'block';
+  if(!ready){document.getElementById('empty').innerHTML=EMPTY_HTML;document.getElementById('winLabel').innerHTML='';return;}
+  const keys=volKeys();
+  if(keys.length===0){document.getElementById('dashboard').style.display='none';document.getElementById('empty').style.display='block';
+    document.getElementById('empty').innerHTML='<div class="big">No overlapping dates</div><div>The two files don\u2019t share any days in the Prime Day window. Check that one covers 2025 (~Jun 24–Jul 11) and the other 2026 (~Jun 9–Jun 26).</div>';return;}
+  const v26=vol(2026,keys),v25=vol(2025,keys),ss=sessionStats(keys);
+  document.getElementById('winLabel').innerHTML=`<span>2026: <b>${dateRangeFor(2026,keys)}</b></span><span>2025: <b>${dateRangeFor(2025,keys)}</b></span><span style="color:var(--hdr-soft)">${keys.length} matched days · ${MODEWIN==='pd'?'event days only':'lead-up + event'}</span>`;
+  renderKPIs(v26,v25,ss);renderInsight(v26,v25,ss);
+  buildTrend(keys);buildCM(keys);buildProd(keys);renderTable(keys);
+  renderDetail(keys);renderNames(keys);renderFooter(keys);
+  document.getElementById('tableScope').textContent=MODEWIN==='pd'?'— Prime Day event days, sortable':'— full window, sortable';
+}
+
+/* ============ file handling ============ */
+function summarize(){const parts=[];
+  for(const y of YEARS){const rows=DATA[y];if(!rows.length)continue;let mn=null,mx=null;for(const r of rows){if(!mn||r.date<mn)mn=r.date;if(!mx||r.date>mx)mx=r.date;}const asins=new Set(rows.map(r=>r.asin)).size;parts.push(`<span class="ok">${y}</span>: ${fmtDate(mn)}–${fmtDate(mx)}, ${rows.length} rows, ${asins} ASINs`);}
+  const el=document.getElementById('upStatus');
+  if(!parts.length){el.textContent='No files loaded yet — add last year\u2019s and this year\u2019s exports.';return;}
+  let html='Loaded — '+parts.join(' · ');const missing=YEARS.filter(y=>!DATA[y].length);if(missing.length)html+=` · <span class="warn">waiting for ${missing.join(' & ')} data</span>`;el.innerHTML=html;}
+function parseFile(file){return new Promise(resolve=>{Papa.parse(file,{header:true,skipEmptyLines:'greedy',transformHeader:h=>h.replace(/^\uFEFF/,'').trim(),complete:res=>resolve(res.data||[]),error:()=>resolve([])});});}
+async function handleFiles(fileList){
+  const files=[...fileList].filter(f=>/\.csv$/i.test(f.name)||(f.type||'').includes('csv'));
+  if(!files.length){document.getElementById('upStatus').innerHTML='<span class="warn">No CSV files detected.</span>';return;}
+  document.getElementById('upStatus').textContent='Parsing '+files.length+' file'+(files.length>1?'s':'')+'…';
+  const all=await Promise.all(files.map(parseFile));
+  let recs=[],skipped=0;
+  for(const rows of all)for(const row of rows){const n=normalize(row);if(!n)continue;if(n.skip!==undefined){skipped++;continue;}recs.push(n);}
+  [...new Set(recs.map(r=>r.y))].forEach(y=>{DATA[y]=[];});
+  for(const r of recs)DATA[r.y].push(r);
+  summarize();
+  if(skipped>0)document.getElementById('upStatus').innerHTML+=` · <span class="warn">${skipped} rows outside 2025/2026 ignored</span>`;
+  render();
+}
+const uploadCard=document.getElementById('uploadCard');
+document.getElementById('fileInput').addEventListener('change',e=>{handleFiles(e.target.files);e.target.value='';});
+document.getElementById('clearBtn').addEventListener('click',()=>{DATA_ALL[BRAND]={2025:[],2026:[]};DATA=DATA_ALL[BRAND];selAsin=null;summarize();render();});
+['dragenter','dragover'].forEach(ev=>uploadCard.addEventListener(ev,e=>{e.preventDefault();uploadCard.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>uploadCard.addEventListener(ev,e=>{e.preventDefault();if(ev==='dragleave'&&uploadCard.contains(e.relatedTarget))return;uploadCard.classList.remove('drag');}));
+uploadCard.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files)handleFiles(e.dataTransfer.files);});
+
+document.getElementById('winFilter').addEventListener('change',e=>{MODEWIN=e.target.value;render();});
+document.getElementById('trendToggle').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;trendMode=e.target.dataset.mode;document.querySelectorAll('#trendToggle button').forEach(b=>b.classList.toggle('on',b===e.target));buildTrend(volKeys());});
+document.getElementById('cmUnitToggle').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;cmUnit=e.target.dataset.unit;document.querySelectorAll('#cmUnitToggle button').forEach(b=>b.classList.toggle('on',b===e.target));buildCM(volKeys());});
+document.getElementById('cmTrendToggle').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;cmTrendMode=e.target.dataset.mode;document.querySelectorAll('#cmTrendToggle button').forEach(b=>b.classList.toggle('on',b===e.target));buildCM(volKeys());});
+document.getElementById('prodSelect').addEventListener('change',e=>{selAsin=e.target.value;renderDetail(volKeys());});
+document.getElementById('detMetric').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;detMetric=e.target.dataset.m;document.querySelectorAll('#detMetric button').forEach(b=>b.classList.toggle('on',b===e.target));buildDetChart(volKeys());});
+
+/* ============ brand switching ============ */
+function applyTheme(){
+  document.body.classList.toggle('ac',BRAND==='ac');
+  document.getElementById('brandMark').innerHTML=BRANDS[BRAND].mark;
+  document.title=BRANDS[BRAND].label+' — Prime Day Performance, YoY';
+  document.querySelectorAll('#brandToggle button').forEach(b=>b.classList.toggle('on',b.dataset.b===BRAND));
+}
+async function switchBrand(b){
+  if(b===BRAND)return;
+  BRAND=b; DATA=DATA_ALL[BRAND]; selAsin=null; setTab('overview');
+  applyTheme(); await loadNames(); summarize(); render();
+}
+document.getElementById('brandToggle').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;switchBrand(e.target.dataset.b);});
+
+(async()=>{ applyTheme(); await loadNames(); summarize(); render(); })();
+</script>
+</body>
+</html>
